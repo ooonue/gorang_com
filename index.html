@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>고랑국 국가 타자 검정 센터</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nanum+Gothic:wght@400;700;800&display=swap');
+        
+        body { font-family: 'Nanum Gothic', sans-serif; text-align: center; background-color: #f4f7f9; padding: 10px; color: #333; }
+        #container { background: white; max-width: 850px; margin: 0 auto; padding: 25px; border-radius: 25px; box-shadow: 0 15px 35px rgba(0,0,0,0.1); border: 4px solid #3498db; }
+        
+        h1 { color: #2c3e50; margin-bottom: 5px; font-weight: 800; }
+        .sub-title { color: #7f8c8d; margin-bottom: 25px; font-size: 0.9em; }
+
+        .level-badge { background: #e67e22; color: white; padding: 8px 20px; border-radius: 50px; font-size: 1.4em; font-weight: bold; display: inline-block; margin-bottom: 15px; box-shadow: 0 4px 0 #d35400; }
+        
+        .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-bottom: 25px; }
+        .stat-card { background: #f8f9fa; padding: 15px; border-radius: 15px; border: 1px solid #eee; }
+        .stat-label { font-size: 0.8em; color: #7f8c8d; margin-bottom: 5px; }
+        .stat-value { font-size: 1.5em; font-weight: bold; color: #2c3e50; }
+
+        #target-text { font-size: 1.8em; margin-bottom: 20px; color: #34495e; background: #f1f2f6; padding: 30px; border-radius: 15px; min-height: 1.5em; word-break: keep-all; line-height: 1.4; border-left: 10px solid #3498db; }
+        #input-field { width: 90%; font-size: 1.8em; padding: 15px; border: 3px solid #bdc3c7; border-radius: 15px; outline: none; transition: 0.3s; text-align: center; }
+        #input-field:focus { border-color: #3498db; box-shadow: 0 0 15px rgba(52,152,219,0.2); }
+        #input-field:disabled { background: #eee; cursor: not-allowed; }
+
+        .btn-group { margin-top: 25px; }
+        button { padding: 12px 40px; font-size: 1.1em; cursor: pointer; border: none; border-radius: 10px; font-weight: bold; transition: 0.2s; }
+        #start-btn { background: #2ecc71; color: white; box-shadow: 0 4px 0 #27ae60; margin-right: 10px; }
+        #start-btn:hover { background: #27ae60; }
+        #start-btn:active { transform: translateY(3px); box-shadow: none; }
+        
+        .level-select { padding: 10px; border-radius: 10px; border: 2px solid #3498db; font-family: inherit; font-size: 1em; }
+
+        #keyboard-guide { margin-top: 30px; padding: 20px; border-radius: 15px; background: #fff9e6; border: 1px dashed #f1c40f; }
+        .warning { color: #e74c3c; font-weight: bold; font-size: 1.1em; margin-bottom: 10px; display: block; }
+        
+        .result-overlay { margin-top: 20px; padding: 15px; border-radius: 10px; display: none; font-size: 1.2em; font-weight: bold; }
+        .success { background: #dff9fb; color: #0984e3; display: block; border: 2px solid #0984e3; }
+        .fail { background: #fab1a0; color: #d63031; display: block; border: 2px solid #d63031; }
+    </style>
+</head>
+<body>
+
+<div id="container">
+    <h1>🏛️ 고랑국 국가 타자 검정 센터</h1>
+    <p class="sub-title">배움과 삶을 잇는 올바른 타자 습관, 당신의 능력을 증명하세요!</p>
+    
+    <div id="level-badge" class="level-badge">제 20급: 기초 시민</div>
+    
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-label">현재 타수</div>
+            <div id="wpm" class="stat-value">0</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">정확도</div>
+            <div id="accuracy" class="stat-value">0%</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">남은 시간</div>
+            <div id="timer" class="stat-value">60</div>
+        </div>
+    </div>
+
+    <div id="target-text">도전할 급수를 선택하고 시작 버튼을 누르세요!</div>
+    <input type="text" id="input-field" placeholder="검정을 시작하면 활성화됩니다." disabled autocomplete="off">
+    
+    <div id="result" class="result-overlay"></div>
+
+    <div class="btn-group">
+        <select id="level-selector" class="level-select">
+            <!-- JS에서 옵션 생성 -->
+        </select>
+        <button id="start-btn" onclick="startTest()">검정 시작</button>
+    </div>
+
+    <div id="keyboard-guide">
+        <span class="warning">⚠️ 주의: 검지만 사용(독수리 타법)하면 실격 처리됩니다!</span>
+        <p id="guide-msg">💡 <b>오늘의 팁:</b> 양손 기본 자리에 손가락을 가볍게 올려두세요.</p>
+    </div>
+</div>
+
+<script>
+    const levels = {
+        20: { name: "20급: 새싹 시민", text: "ㅁㄴㅇㄹ ㅓㅏㅣ;", desc: "기본 자리에 손가락을 정확히 올려보세요.", goal: 0 },
+        19: { name: "19급: 예비 시민", text: "나리 나라 다리 가구", desc: "기본 자리의 자음과 모음을 조합해 봅시다.", goal: 30 },
+        18: { name: "18급: 입문 시민", text: "고랑 이랑 우리 가요", desc: "고랑국의 기초 단어들을 익혀봅시다.", goal: 40 },
+        17: { name: "17급: 기초 시민", text: "사자 호랑이 나무 의자", desc: "자판의 윗줄과 아랫줄로 범위를 넓혀요.", goal: 50 },
+        16: { name: "16급: 도전 시민", text: "학교 가요 친구 만나요", desc: "짧은 문장을 만들기 시작합니다.", goal: 60 },
+        15: { name: "15급: 발전 시민", text: "포도 따요 우유 마셔요", desc: "복잡한 모음(ㅛ, ㅠ 등)을 연습해요.", goal: 70 },
+        14: { name: "14급: 노력 시민", text: "씩씩하게 인사해요 안녕", desc: "쌍자음(Shift 키)을 사용하기 시작합니다.", goal: 80 },
+        13: { name: "13급: 성실 시민", text: "빵과 떡이 아주 맛있어요", desc: "쌍자음과 받침이 섞인 문장입니다.", goal: 90 },
+        12: { name: "12급: 열정 시민", text: "반짝반짝 빛나는 작은 별", desc: "문장 부호와 띄어쓰기에 주의하세요.", goal: 100 },
+        11: { name: "11급: 으뜸 시민", text: "우리는 자랑스러운 고랑 시민", desc: "고랑국의 일원으로서 자부심을 가집니다.", goal: 120 },
+        10: { name: "10급: 숙련 시민", text: "나의 직업은 우리 반에 꼭 필요해요.", desc: "직무의 중요성을 생각하며 타이핑하세요.", goal: 150 },
+        9: { name: "9급: 전문 시민", text: "성실하게 일하고 정당한 월급을 받아요.", desc: "노동과 보상의 관계를 이해해 봅시다.", goal: 180 },
+        8: { name: "8급: 실력 시민", text: "세금은 우리 반의 행복을 위한 돈입니다.", desc: "세금의 공익적 가치를 되새겨 봅니다.", goal: 200 },
+        7: { name: "7급: 지혜 시민", text: "친구의 말을 경청하고 내 생각을 이어요.", desc: "IEUM(이음)의 소통 철학을 담은 문장입니다.", goal: 230 },
+        6: { name: "6급: 협력 시민", text: "어려운 일도 함께하면 즐겁게 해결해요.", desc: "공동체 정신을 발휘할 때입니다.", goal: 250 },
+        5: { name: "5급: 정보 시민", text: "고랑은행은 여러분의 예금을 안전하게 지킵니다.", desc: "금융의 신뢰성을 생각하며 입력하세요.", goal: 300 },
+        4: { name: "4급: 기술 시민", text: "열 손가락을 모두 쓰는 당신은 타자 명인 후보!", desc: "올바른 운지법이 가장 강력한 기술입니다.", goal: 350 },
+        3: { name: "3급: 민주 시민", text: "민주적인 토의로 우리 문제를 평화롭게 해결해요.", desc: "민주적 의사결정의 가치를 담았습니다.", goal: 400 },
+        2: { name: "2급: 이음 명인", text: "배움과 삶을 하나로 잇는 이음 모델로 성장해요.", desc: "IEUM 철학의 정점에 도달하고 있습니다.", goal: 450 },
+        1: { name: "1급: 고랑 명인", text: "고랑국 시민으로서 책임감을 다하며 행복한 우리 반을 위해 노력하겠습니다.", desc: "축하합니다! 고랑국 최고의 타자 명인 단계입니다.", goal: 500 }
+    };
+
+    let testActive = false;
+    let timer;
+    let startTime;
+    const selector = document.getElementById('level-selector');
+    
+    // 셀렉터 옵션 생성
+    for(let i=20; i>=1; i--) {
+        let opt = document.createElement('option');
+        opt.value = i;
+        opt.innerHTML = levels[i].name;
+        selector.appendChild(opt);
+    }
+
+    selector.addEventListener('change', function() {
+        const lv = this.value;
+        document.getElementById('level-badge').innerText = levels[lv].name;
+        document.getElementById('target-text').innerText = levels[lv].text;
+        document.getElementById('guide-msg').innerHTML = `💡 <b>안내:</b> ${levels[lv].desc}`;
+        resetStats();
+    });
+
+    function resetStats() {
+        document.getElementById('wpm').innerText = "0";
+        document.getElementById('accuracy').innerText = "0%";
+        document.getElementById('timer').innerText = "60";
+        document.getElementById('result').style.display = "none";
+        document.getElementById('input-field').value = "";
+    }
+
+    function startTest() {
+        if(testActive) return;
+        
+        testActive = true;
+        const input = document.getElementById('input-field');
+        const lv = selector.value;
+        
+        input.disabled = false;
+        input.value = "";
+        input.focus();
+        document.getElementById('start-btn').disabled = true;
+        document.getElementById('result').style.display = "none";
+        
+        let timeLeft = 60;
+        startTime = new Date();
+        
+        timer = setInterval(() => {
+            timeLeft--;
+            document.getElementById('timer').innerText = timeLeft;
+            if(timeLeft <= 0) endTest();
+        }, 1000);
+    }
+
+    document.getElementById('input-field').addEventListener('input', function() {
+        const lv = selector.value;
+        const target = levels[lv].text;
+        const current = this.value;
+        
+        // 타수 계산 (단순 타수 공식)
+        const now = new Date();
+        const seconds = (now - startTime) / 1000;
+        const cpm = Math.floor((current.length * 60) / seconds) || 0;
+        document.getElementById('wpm').innerText = cpm;
+        
+        // 정확도 계산
+        let correct = 0;
+        for(let i=0; i<current.length; i++) {
+            if(current[i] === target[i]) correct++;
+        }
+        const acc = Math.floor((correct / target.length) * 100) || 0;
+        document.getElementById('accuracy').innerText = acc + "%";
+
+        if(current === target) endTest();
+    });
+
+    function endTest() {
+        testActive = false;
+        clearInterval(timer);
+        
+        const input = document.getElementById('input-field');
+        const startBtn = document.getElementById('start-btn');
+        const resultDiv = document.getElementById('result');
+        const lv = selector.value;
+        
+        input.disabled = true;
+        startBtn.disabled = false;
+        
+        const finalWpm = parseInt(document.getElementById('wpm').innerText);
+        const finalAcc = parseInt(document.getElementById('accuracy').innerText.replace('%',''));
+        const goal = levels[lv].goal;
+
+        resultDiv.style.display = "block";
+        if(finalAcc >= 95 && finalWpm >= goal) {
+            resultDiv.className = "result-overlay success";
+            resultDiv.innerHTML = `🎉 합격! [${levels[lv].name}] 자격을 획득했습니다! (타수: ${finalWpm})`;
+        } else {
+            resultDiv.className = "result-overlay fail";
+            resultDiv.innerHTML = `❌ 불합격: 정확도 95% 이상 및 목표 타수(${goal})를 달성해야 합니다.`;
+        }
+    }
+
+    // 초기 화면 설정
+    selector.dispatchEvent(new Event('change'));
+</script>
+
+</body>
+</html>
